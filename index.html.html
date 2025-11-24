@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Selamat Hari Guru — Bu Iim</title>
+  <style>
+    /* Reset & layout */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      display:flex;align-items:center;justify-content:center;
+      font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: linear-gradient(135deg,#0f172a 0%, #0b2545 50%, #0b3b2e 100%);
+      color:#fff;overflow:hidden;
+    }
+
+    /* Card */
+    .card{
+      width:min(880px,94%);
+      max-width:880px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+      border-radius:20px; padding:32px; position:relative; box-shadow:0 12px 40px rgba(2,6,23,0.6);
+      backdrop-filter: blur(6px); border:1px solid rgba(255,255,255,0.06);
+    }
+
+    .header{
+      display:flex;gap:16px;align-items:center;margin-bottom:18px
+    }
+    .avatar{width:70px;height:70px;border-radius:14px;background:linear-gradient(135deg,#ff9a9e,#fad0c4);display:flex;align-items:center;justify-content:center;font-weight:700;color:#123}
+    .title{font-size:20px;font-weight:700}
+    .subtitle{font-size:13px;color:rgba(255,255,255,0.8)}
+
+    /* Message area */
+    .message{min-height:170px;padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));font-size:18px;line-height:1.6}
+
+    /* Typewriter caret */
+    .caret{display:inline-block;width:2px;height:1.2em;background:#fff;margin-left:4px;vertical-align:bottom;animation:blink 1s step-end infinite}
+    @keyframes blink{50%{opacity:0}}
+
+    /* Buttons */
+    .controls{display:flex;gap:10px;margin-top:16px}
+    .btn{cursor:pointer;padding:10px 14px;border-radius:10px;border:0;background:linear-gradient(90deg,#6ee7b7,#34d399);color:#043029;font-weight:700}
+    .btn.secondary{background:transparent;color:#fff;border:1px solid rgba(255,255,255,0.08)}
+
+    /* Floating decorations */
+    .float {position:absolute;pointer-events:none}
+    .spark{width:18px;height:18px;border-radius:50%;opacity:0.9}
+
+    /* Confetti animation */
+    .confetti-piece{position:fixed;z-index:30;will-change:transform,opacity}
+
+    /* small footer */
+    .footer{font-size:12px;color:rgba(255,255,255,0.7);margin-top:12px}
+
+    /* Responsive tweaks */
+    @media (max-width:520px){.message{font-size:16px;padding:14px}.header{gap:12px}.avatar{width:56px;height:56px}}
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-label="Ucapan Hari Guru Bu Iim">
+    <div class="header">
+      <div class="avatar">Bu<br>Iim</div>
+      <div>
+        <div class="title">Untuk Wali Kelas Tercinta — Bu Iim</div>
+        <div class="subtitle">Selamat Hari Guru & Selamat Ulang Tahun</div>
+      </div>
+    </div>
+
+    <div id="message" class="message" aria-live="polite"></div>
+
+    <div class="controls">
+      <button id="play" class="btn">Putar Animasi</button>
+      <button id="replay" class="btn secondary">Ulangi</button>
+      <button id="download" class="btn secondary">Download HTML</button>
+    </div>
+
+    <div class="footer">Dikreasikan dengan ❤️ — Buka di browser, klik "Putar Animasi" untuk mulai.</div>
+  </div>
+
+  <!-- floating shapes -->
+  <div class="float" style="top:6%;left:8%"><div class="spark" style="background:rgba(255,255,255,0.08);width:60px;height:60px;border-radius:16px;transform:rotate(12deg)"></div></div>
+  <div class="float" style="bottom:8%;right:10%"><div class="spark" style="background:linear-gradient(90deg,#ffd1dc,#ffecd2);width:90px;height:90px;border-radius:18px;transform:rotate(-8deg)"></div></div>
+
+  <script>
+    // The exact message lines to show (user-provided)
+    const lines = [
+      "Selamat Hari Guru, Bu Iim",
+      "",
+      "Sekalian mau ngucapin selamat ulang tahun juga ya Bu.",
+      "",
+      "Terima kasih udah jadi wali kelas yang super asik, sabar, selalu care, selalu ngingetin, dan selalu ngesupport kita.",
+      "",
+      "Semoga Bu Iim selalu sehat, bahagia, dan makin banyak momen seru bareng kita.",
+      "",
+      "Stay keren terus ya, Bu"
+    ];
+
+    const messageEl = document.getElementById('message');
+    const playBtn = document.getElementById('play');
+    const replayBtn = document.getElementById('replay');
+    const downloadBtn = document.getElementById('download');
+
+    let playing = false;
+    let confettiTimer = null;
+
+    // Typewriter effect: types one line then moves to next
+    async function playAnimation(){
+      if(playing) return;
+      playing = true;
+      clearConfetti();
+      messageEl.innerHTML = '';
+
+      // small intro animation
+      await showBubble('Halo Bu Iim! 🎉', 700);
+
+      for (let i=0;i<lines.length;i++){
+        await typeLine(lines[i]);
+        // drop small confetti on each non-empty line
+        if(lines[i].trim() !== ''){
+          burstConfetti(18);
+          await sleep(700);
+        } else {
+          await sleep(300);
+        }
+      }
+
+      // final big confetti
+      burstConfetti(60);
+      playing = false;
+    }
+
+    function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+    async function showBubble(text, ms=600){
+      const el = document.createElement('div');
+      el.style.fontWeight = '700';
+      el.style.marginBottom = '10px';
+      el.textContent = text;
+      messageEl.appendChild(el);
+      await sleep(ms);
+    }
+
+    function typeLine(line){
+      return new Promise(async resolve=>{
+        const p = document.createElement('div');
+        messageEl.appendChild(p);
+        const caret = document.createElement('span'); caret.className='caret';
+        let i=0;
+        const speed = 28; // ms per char
+        while(i<line.length){
+          p.textContent = line.slice(0,i+1);
+          i++;
+          await sleep(speed + Math.random()*20);
+        }
+        p.appendChild(caret);
+        await sleep(500);
+        p.removeChild(caret);
+        resolve();
+      });
+    }
+
+    // CONFETTI (simple DOM-based)
+    function burstConfetti(amount=30){
+      const colors = ['#FFC857','#FF7D7D','#7BD389','#8EC5FF','#C39BD3'];
+      for(let i=0;i<amount;i++) createPiece(colors[i%colors.length]);
+    }
+
+    function createPiece(color){
+      const el = document.createElement('div');
+      el.className='confetti-piece';
+      const size = Math.floor(Math.random()*12)+8;
+      el.style.width = size+'px'; el.style.height = (size*0.6)+'px';
+      el.style.background = color; el.style.opacity = (0.7+Math.random()*0.3);
+      el.style.left = (20 + Math.random()*60) + '%';
+      el.style.top = (-10 - Math.random()*10)+'%';
+      el.style.transform = `rotate(${Math.random()*360}deg)`;
+      el.style.borderRadius = (Math.random()>0.6? '2px' : '50%');
+      document.body.appendChild(el);
+
+      const duration = 2000 + Math.random()*1800;
+      const destX = (Math.random()*200 - 100); // px
+      const destY = window.innerHeight + 200 + Math.random()*300;
+      const start = performance.now();
+
+      function animate(t){
+        const dt = t-start;
+        const progress = Math.min(dt/duration,1);
+        el.style.transform = `translate(${destX*progress}px, ${destY*progress}px) rotate(${progress*720}deg)`;
+        el.style.opacity = String(1-progress);
+        if(progress<1) requestAnimationFrame(animate);
+        else setTimeout(()=>el.remove(),200);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function clearConfetti(){
+      document.querySelectorAll('.confetti-piece').forEach(e=>e.remove());
+    }
+
+    // Button handlers
+    playBtn.addEventListener('click', ()=>{ playAnimation(); });
+    replayBtn.addEventListener('click', ()=>{ clearConfetti(); messageEl.innerHTML=''; playing=false; });
+
+    // Download HTML (creates a blob of current page HTML for user to save)
+    downloadBtn.addEventListener('click', ()=>{
+      const html = '<!doctype html>' + document.documentElement.outerHTML;
+      const blob = new Blob([html], {type:'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='ucapan-hari-guru-bu-iim.html';
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // Optional: auto-play on load
+    window.addEventListener('load', ()=>{
+      // small delay so layout settles
+      // do not auto-start to give control to user; they can click Play
+    });
+
+    // Accessibility: keyboard shortcuts
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter') playAnimation();
+      if(e.key === 'r') { clearConfetti(); messageEl.innerHTML=''; }
+    });
+  </script>
+</body>
+</html>
